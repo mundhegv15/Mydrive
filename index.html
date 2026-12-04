@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10151d">\n<link rel="manifest" href="./manifest.webmanifest">\n<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<title>MyDrive</title>
+<style>
+:root{--bg:#0b1017;--panel:#141d28;--panel2:#1b2735;--line:#293747;--text:#f4f7fb;--muted:#9eacbc;--accent:#8bd3ff;--green:#8de0b0;--orange:#ffc17a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(82px + env(safe-area-inset-bottom))}
+header{padding:22px 20px 14px;background:linear-gradient(135deg,#182637,#0b1017)}.brand{font-size:25px;font-weight:800;letter-spacing:-.7px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:13px;margin-top:5px}
+main{padding:12px 16px;max-width:760px;margin:auto}.screen{display:none}.screen.active{display:block}.hero{background:linear-gradient(135deg,#21364a,#14202d);border:1px solid #30465a;border-radius:22px;padding:18px;margin:8px 0 16px}.eyebrow{font-size:11px;letter-spacing:1.5px;color:var(--accent);font-weight:700}.carname{font-size:22px;font-weight:750;margin:8px 0 4px}.muted{color:var(--muted)}.small{font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:11px}.card h3{margin:0 0 8px;font-size:15px}.metric{font-size:22px;font-weight:750}.label{color:var(--muted);font-size:12px;margin-top:4px}.section{font-size:17px;font-weight:750;margin:22px 0 11px}.btn{border:0;border-radius:12px;padding:12px 14px;background:var(--accent);color:#08121b;font-weight:750;font-size:14px;cursor:pointer}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.btn.danger{background:#5a2930;color:#ffe5e8}.row{display:flex;gap:9px;align-items:center}.row>*{min-width:0}.row .grow{flex:1}input,select,textarea{width:100%;background:#0d141d;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);font:inherit;margin:5px 0 11px}label{font-size:12px;color:var(--muted)}.nav{position:fixed;bottom:0;left:0;right:0;background:#101720f2;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 5px calc(9px + env(safe-area-inset-bottom));backdrop-filter:blur(18px)}.nav button{background:none;border:0;color:var(--muted);font-size:11px;padding:5px;display:flex;flex-direction:column;gap:4px;align-items:center}.nav button.active{color:var(--accent)}.ico{font-size:19px}.notice{border:1px solid #72552e;background:#2c2419;color:#ffe0ad;padding:12px;border-radius:13px;font-size:12px;line-height:1.45}.status{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;background:#243c32;color:var(--green)}.video{width:100%;aspect-ratio:16/9;background:#05080c;border:1px solid var(--line);border-radius:15px;overflow:hidden;margin-top:12px}.video iframe{width:100%;height:100%;border:0}.listitem{padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}.right{margin-left:auto}.empty{color:var(--muted);font-size:13px;padding:12px 0}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="brand">My<span>Drive</span></div><div class="sub">Your car, organised. Your drive, simplified.</div></header>
+<main>
+<section id="home" class="screen active">
+ <div class="hero"><div class="eyebrow">YOUR VEHICLE</div><div class="carname" id="heroCar">Škoda Kushaq Monte Carlo</div><div class="muted small" id="heroDetails">1.0 TSI · Manual</div><div class="row" style="margin-top:15px"><span class="status">Vehicle profile ready</span><span class="muted small right">MyDrive v1.0</span></div></div>
+ <div class="grid">
+  <div class="card"><div class="label">Last service</div><div class="metric" id="lastService">Not added</div><div class="label">Add a service record</div></div>
+  <div class="card"><div class="label">Current odometer</div><div class="metric" id="odoValue">— km</div><div class="label">Update your reading</div></div>
+ </div>
+ <div class="section">Quick actions</div>
+ <div class="grid">
+  <button class="btn secondary" onclick="show('browser')">▶ YouTube & browser</button>
+  <button class="btn secondary" onclick="show('maintenance')">🛠 Maintenance</button>
+  <button class="btn secondary" onclick="show('fuel')">⛽ Fuel log</button>
+  <button class="btn secondary" onclick="show('vehicle')">🚘 Vehicle profile</button>
+ </div>
+ <div class="section">Reminder</div><div class="card"><h3>Keep your records up to date</h3><div class="muted small">Add service, fuel and odometer entries to build your car history. Your entries stay in this browser on this device.</div></div>
+</section>
+<section id="browser" class="screen">
+ <div class="section" style="margin-top:8px">Browser & YouTube</div>
+ <div class="notice">Video is provided for use only when safely parked. This demo cannot detect whether your car is moving. Do not interact with video or browsing while driving.</div>
+ <div class="card" style="margin-top:13px">
+  <h3>YouTube search</h3><form id="searchForm"><input id="ytQuery" placeholder="Search videos on YouTube" required><button class="btn" type="submit">Search YouTube ↗</button></form>
+  <div class="section">Play a video while parked</div>
+  <label for="videoUrl">YouTube video URL or video ID</label><input id="videoUrl" placeholder="https://www.youtube.com/watch?v=...">
+  <div class="row"><button class="btn" onclick="loadVideo()">Load player</button><button class="btn secondary" onclick="clearVideo()">Clear</button></div>
+  <div id="player" class="video hidden"></div>
+  <p class="muted small">Playback uses the official YouTube embedded player where embedding is permitted. Some videos may not allow embedding.</p>
+ </div>
+ <div class="card"><h3>Web shortcuts</h3><div class="row"><button class="btn secondary" onclick="openSite('https://www.youtube.com')">YouTube ↗</button><button class="btn secondary" onclick="openSite('https://www.google.com')">Google ↗</button></div></div>
+</section>
+<section id="maintenance" class="screen">
+ <div class="section" style="margin-top:8px">Maintenance records</div>
+ <div class="card"><h3>Add service / repair</h3><form id="serviceForm">
+  <label>Date</label><input id="sDate" type="date" required>
+  <label>Odometer (km)</label><input id="sOdo" type="number" min="0" placeholder="e.g. 10000" required>
+  <label>Work performed</label><input id="sWork" placeholder="Oil change, inspection, tyres..." required>
+  <label>Cost (₹)</label><input id="sCost" type="number" min="0" placeholder="Optional">
+  <button class="btn" type="submit">Save service record</button>
+ </form></div>
+ <div class="card"><h3>History</h3><div id="serviceList" class="empty">No service records yet.</div></div>
+</section>
+<section id="fuel" class="screen">
+ <div class="section" style="margin-top:8px">Fuel log</div>
+ <div class="card"><h3>Add fuel entry</h3><form id="fuelForm">
+  <label>Date</label><input id="fDate" type="date" required>
+  <label>Odometer (km)</label><input id="fOdo" type="number" min="0" required placeholder="Current odometer">
+  <label>Fuel quantity (litres)</label><input id="fLitres" type="number" min="0" step=".01" required>
+  <label>Total paid (₹)</label><input id="fCost" type="number" min="0" required>
+  <button class="btn" type="submit">Save fuel entry</button>
+ </form></div>
+ <div class="card"><h3>Fuel history</h3><div id="fuelList" class="empty">No fuel entries yet.</div></div>
+</section>
+<section id="vehicle" class="screen">
+ <div class="section" style="margin-top:8px">Vehicle profile</div>
+ <div class="card"><form id="vehicleForm">
+  <label>Vehicle</label><input id="vName" value="Škoda Kushaq Monte Carlo">
+  <label>Engine / transmission</label><input id="vVariant" value="1.0 TSI · Manual">
+  <label>Registration (optional)</label><input id="vReg" placeholder="Enter registration number">
+  <label>Current odometer (km)</label><input id="vOdo" type="number" min="0" placeholder="Enter current reading">
+  <button class="btn" type="submit">Save vehicle details</button>
+ </form></div>
+ <div class="notice">Privacy: this prototype stores records in local browser storage on this iPhone. It does not upload your vehicle or registration details to a server. Clearing Safari website data may erase these records.</div>
+</section>
+</main>
+<nav class="nav">
+ <button class="active" data-screen="home" onclick="show('home')"><span class="ico">⌂</span>Home</button>
+ <button data-screen="browser" onclick="show('browser')"><span class="ico">◎</span>Browser</button>
+ <button data-screen="maintenance" onclick="show('maintenance')"><span class="ico">⚙</span>Service</button>
+ <button data-screen="fuel" onclick="show('fuel')"><span class="ico">⛽</span>Fuel</button>
+ <button data-screen="vehicle" onclick="show('vehicle')"><span class="ico">🚘</span>My Car</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('mydrive_'+k))??d}catch{return d}};
+const put=(k,v)=>localStorage.setItem('mydrive_'+k,JSON.stringify(v));
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));}
+function openSite(url){window.open(url,'_blank','noopener,noreferrer')}
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();const q=$('ytQuery').value.trim();if(q)openSite('https://www.youtube.com/results?search_query='+encodeURIComponent(q))});
+function extractId(s){s=s.trim();if(/^[\w-]{11}$/.test(s))return s;try{const u=new URL(s);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1).split('/')[0];if(u.searchParams.get('v'))return u.searchParams.get('v');const m=u.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/);return m?m[1]:''}catch{return''}}
+function loadVideo(){const id=extractId($('videoUrl').value);if(!id){alert('Enter a valid YouTube video URL or 11-character video ID.');return} $('player').classList.remove('hidden');$('player').innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>'}
+function clearVideo(){$('player').innerHTML='';$('player').classList.add('hidden');$('videoUrl').value=''}
+$('vehicleForm').addEventListener('submit',e=>{e.preventDefault();const v={name:$('vName').value,variant:$('vVariant').value,reg:$('vReg').value,odo:$('vOdo').value};put('vehicle',v);render();alert('Vehicle profile saved.')});
+$('serviceForm').addEventListener('submit',e=>{e.preventDefault();let a=get('services',[]);a.unshift({date:$('sDate').value,odo:$('sOdo').value,work:$('sWork').value,cost:$('sCost').value});put('services',a);e.target.reset();render()});
+$('fuelForm').addEventListener('submit',e=>{e.preventDefault();let a=get('fuel',[]);a.unshift({date:$('fDate').value,odo:$('fOdo').value,litres:$('fLitres').value,cost:$('fCost').value});put('fuel',a);e.target.reset();render()});
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){const v=get('vehicle',{name:'Škoda Kushaq Monte Carlo',variant:'1.0 TSI · Manual'});$('heroCar').textContent=v.name;$('heroDetails').textContent=v.variant;$('vName').value=v.name;$('vVariant').value=v.variant;$('vReg').value=v.reg||'';$('vOdo').value=v.odo||'';$('odoValue').textContent=v.odo?v.odo+' km':'— km';const s=get('services',[]),f=get('fuel',[]);$('lastService').textContent=s.length?s[0].date:'Not added';$('serviceList').innerHTML=s.length?s.map(x=>`<div class="listitem"><b>${safe(x.work)}</b><div class="muted small">${safe(x.date)} · ${safe(x.odo)} km ${x.cost?'· ₹'+safe(x.cost):''}</div></div>`).join(''):'No service records yet.';$('fuelList').innerHTML=f.length?f.map(x=>`<div class="listitem"><b>${safe(x.litres)} L · ₹${safe(x.cost)}</b><div class="muted small">${safe(x.date)} · ${safe(x.odo)} km</div></div>`).join(''):'No fuel entries yet.'}
+render();
+if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+</script>
+</body></html>
