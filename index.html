@@ -96,7 +96,7 @@ $('searchForm').addEventListener('submit',e=>{e.preventDefault();const q=$('ytQu
 let ytPlayer=null, currentPlaylistId='', mediaSessionReady=false;
 function parseYouTubeInput(raw){
  const value=raw.trim(); if(/^[\w-]{11}$/.test(value)) return {videoId:value,playlistId:''};
- try { const u=new URL(value); const videoId=u.hostname.includes('youtu.be')?u.pathname.slice(1).split('/')[0]:(u.searchParams.get('v')||((u.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/)||[])[1]||'')); return {videoId,playlistId:u.searchParams.get('list')||''}; } catch { return {videoId:'',playlistId:''}; }
+ try { const u=new URL(value); const videoId=u.hostname.includes('youtu.be')?u.pathname.slice(1).split('/')[0]:(u.searchParams.get('v')||((u.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/)||[])[1]||'')); return {videoId,playlistId:u.searchParams.get('list')||'',playlistIndex:Math.max(0,(parseInt(u.searchParams.get('index')||'1',10)||1)-1)}; } catch { return {videoId:'',playlistId:'',playlistIndex:0}; }
 }
 function setMediaMetadata(){
  if(!('mediaSession' in navigator)||!ytPlayer||typeof ytPlayer.getVideoData!=='function') return;
@@ -112,7 +112,7 @@ function setupMediaSession(){
  mediaSessionReady=true;
 }
 function onYouTubePlayerState(event){
- if(event.data===YT.PlayerState.PLAYING){setMediaMetadata();updateMediaPlaybackState('playing');}
+ if(event.data===YT.PlayerState.PLAYING){setMediaMetadata();updateMediaPlaybackState('playing');if(currentPlaylistId)$('playerStatus').textContent='Playlist playing. Use Previous/Next to change tracks.';}
  else if(event.data===YT.PlayerState.PAUSED){updateMediaPlaybackState('paused');}
  else if(event.data===YT.PlayerState.ENDED){updateMediaPlaybackState('none');}
 }
@@ -123,8 +123,12 @@ function loadVideo(){
  $('prevVideo').disabled=!currentPlaylistId; $('nextVideo').disabled=!currentPlaylistId;
  $('playerStatus').textContent=currentPlaylistId?'Playlist loaded. Next/Previous can move through this playlist.':'Single video loaded. Next/Previous need a playlist URL.';
  setupMediaSession();
- const create=()=>{ytPlayer=new YT.Player('player',{width:'100%',height:'100%',videoId:parsed.videoId||undefined,playerVars:{playsinline:1,rel:0,enablejsapi:1,origin:location.origin,...(parsed.playlistId?{listType:'playlist',list:parsed.playlistId}: {})},events:{onReady:()=>{setMediaMetadata();},onStateChange:onYouTubePlayerState}});};
- if(window.YT&&window.YT.Player){create();} else {window.onYouTubeIframeAPIReady=create;const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';document.head.appendChild(script);}
+ const create=()=>{ytPlayer=new YT.Player('player',{width:'100%',height:'100%',videoId:parsed.videoId||undefined,playerVars:{playsinline:1,rel:0,enablejsapi:1,origin:location.origin},events:{
+  onReady:()=>{if(parsed.playlistId){ytPlayer.loadPlaylist({list:parsed.playlistId,listType:'playlist',index:parsed.playlistIndex||0});$('playerStatus').textContent='Loading playlist…';}else{$('playerStatus').textContent='Video player ready.';}setMediaMetadata();},
+  onStateChange:onYouTubePlayerState,
+  onError:(event)=>{$('playerStatus').textContent='YouTube player error ('+event.data+'). Check that the playlist is public or unlisted and that its videos allow embedding.';}
+ }});};
+ if(window.YT&&window.YT.Player){create();} else {window.onYouTubeIframeAPIReady=create;if(!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';document.head.appendChild(script);}}
 }
 function skipVideo(direction){if(!currentPlaylistId||!ytPlayer)return;if(direction<0)ytPlayer.previousVideo();else ytPlayer.nextVideo();}
 function clearVideo(){if(ytPlayer&&ytPlayer.destroy)ytPlayer.destroy();ytPlayer=null;currentPlaylistId='';$('player').innerHTML='';$('player').classList.add('hidden');$('videoUrl').value='';$('prevVideo').disabled=true;$('nextVideo').disabled=true;$('playerStatus').textContent='Load a YouTube video. Previous/Next are available when you load a YouTube playlist URL.';updateMediaPlaybackState('none');if('mediaSession'in navigator){try{navigator.mediaSession.metadata=null}catch(e){}}}
