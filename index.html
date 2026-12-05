@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#10151d">\n<link rel="manifest" href="./manifest.webmanifest">\n<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="theme-color" content="#10151d">
 <title>MyDrive</title>
 <style>
 :root{--bg:#0b1017;--panel:#141d28;--panel2:#1b2735;--line:#293747;--text:#f4f7fb;--muted:#9eacbc;--accent:#8bd3ff;--green:#8de0b0;--orange:#ffc17a}
@@ -39,6 +39,8 @@ main{padding:12px 16px;max-width:760px;margin:auto}.screen{display:none}.screen.
   <label for="videoUrl">YouTube video URL or video ID</label><input id="videoUrl" placeholder="https://www.youtube.com/watch?v=...">
   <div class="row"><button class="btn" onclick="loadVideo()">Load player</button><button class="btn secondary" onclick="clearVideo()">Clear</button></div>
   <div id="player" class="video hidden"></div>
+  <div class="row" style="margin-top:10px"><button id="prevVideo" class="btn secondary" onclick="skipVideo(-1)" disabled>⏮ Previous</button><button id="nextVideo" class="btn secondary" onclick="skipVideo(1)" disabled>Next ⏭</button></div>
+  <p id="playerStatus" class="muted small">Load a YouTube video. Previous/Next are available when you load a YouTube playlist URL.</p>
   <p class="muted small">Playback uses the official YouTube embedded player where embedding is permitted. Some videos may not allow embedding.</p>
  </div>
  <div class="card"><h3>Web shortcuts</h3><div class="row"><button class="btn secondary" onclick="openSite('https://www.youtube.com')">YouTube ↗</button><button class="btn secondary" onclick="openSite('https://www.google.com')">Google ↗</button></div></div>
@@ -91,15 +93,46 @@ const put=(k,v)=>localStorage.setItem('mydrive_'+k,JSON.stringify(v));
 function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));}
 function openSite(url){window.open(url,'_blank','noopener,noreferrer')}
 $('searchForm').addEventListener('submit',e=>{e.preventDefault();const q=$('ytQuery').value.trim();if(q)openSite('https://www.youtube.com/results?search_query='+encodeURIComponent(q))});
-function extractId(s){s=s.trim();if(/^[\w-]{11}$/.test(s))return s;try{const u=new URL(s);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1).split('/')[0];if(u.searchParams.get('v'))return u.searchParams.get('v');const m=u.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/);return m?m[1]:''}catch{return''}}
-function loadVideo(){const id=extractId($('videoUrl').value);if(!id){alert('Enter a valid YouTube video URL or 11-character video ID.');return} $('player').classList.remove('hidden');$('player').innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>'}
-function clearVideo(){$('player').innerHTML='';$('player').classList.add('hidden');$('videoUrl').value=''}
+let ytPlayer=null, currentPlaylistId='', mediaSessionReady=false;
+function parseYouTubeInput(raw){
+ const value=raw.trim(); if(/^[\w-]{11}$/.test(value)) return {videoId:value,playlistId:''};
+ try { const u=new URL(value); const videoId=u.hostname.includes('youtu.be')?u.pathname.slice(1).split('/')[0]:(u.searchParams.get('v')||((u.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/)||[])[1]||'')); return {videoId,playlistId:u.searchParams.get('list')||''}; } catch { return {videoId:'',playlistId:''}; }
+}
+function setMediaMetadata(){
+ if(!('mediaSession' in navigator)||!ytPlayer||typeof ytPlayer.getVideoData!=='function') return;
+ const d=ytPlayer.getVideoData()||{}; if(!d.title) return;
+ try { navigator.mediaSession.metadata=new MediaMetadata({title:d.title,artist:d.author||'YouTube',album:'MyDrive',artwork:[{src:'https://i.ytimg.com/vi/'+d.video_id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'}]}); } catch(e) {}
+}
+function updateMediaPlaybackState(state){if('mediaSession' in navigator){try{navigator.mediaSession.playbackState=state;}catch(e){}}}
+function setupMediaSession(){
+ if(!('mediaSession' in navigator)||mediaSessionReady) return;
+ const actions={play:()=>ytPlayer?.playVideo(),pause:()=>ytPlayer?.pauseVideo(),seekbackward:()=>ytPlayer?.seekTo(Math.max(0,ytPlayer.getCurrentTime()-10),true),seekforward:()=>ytPlayer?.seekTo(ytPlayer.getCurrentTime()+10,true),seekto:d=>{if(Number.isFinite(d.seekTime))ytPlayer?.seekTo(d.seekTime,true)}};
+ Object.entries(actions).forEach(([name,handler])=>{try{navigator.mediaSession.setActionHandler(name,handler)}catch(e){}});
+ try{navigator.mediaSession.setActionHandler('previoustrack',()=>{if(currentPlaylistId)ytPlayer?.previousVideo()});navigator.mediaSession.setActionHandler('nexttrack',()=>{if(currentPlaylistId)ytPlayer?.nextVideo()})}catch(e){}
+ mediaSessionReady=true;
+}
+function onYouTubePlayerState(event){
+ if(event.data===YT.PlayerState.PLAYING){setMediaMetadata();updateMediaPlaybackState('playing');}
+ else if(event.data===YT.PlayerState.PAUSED){updateMediaPlaybackState('paused');}
+ else if(event.data===YT.PlayerState.ENDED){updateMediaPlaybackState('none');}
+}
+function loadVideo(){
+ const parsed=parseYouTubeInput($('videoUrl').value); if(!parsed.videoId&&!parsed.playlistId){alert('Enter a valid YouTube video URL, video ID, or playlist URL.');return;}
+ if(ytPlayer&&ytPlayer.destroy)ytPlayer.destroy(); ytPlayer=null;
+ currentPlaylistId=parsed.playlistId; $('player').classList.remove('hidden'); $('player').innerHTML='';
+ $('prevVideo').disabled=!currentPlaylistId; $('nextVideo').disabled=!currentPlaylistId;
+ $('playerStatus').textContent=currentPlaylistId?'Playlist loaded. Next/Previous can move through this playlist.':'Single video loaded. Next/Previous need a playlist URL.';
+ setupMediaSession();
+ const create=()=>{ytPlayer=new YT.Player('player',{width:'100%',height:'100%',videoId:parsed.videoId||undefined,playerVars:{playsinline:1,rel:0,enablejsapi:1,origin:location.origin,...(parsed.playlistId?{listType:'playlist',list:parsed.playlistId}: {})},events:{onReady:()=>{setMediaMetadata();},onStateChange:onYouTubePlayerState}});};
+ if(window.YT&&window.YT.Player){create();} else {window.onYouTubeIframeAPIReady=create;const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';document.head.appendChild(script);}
+}
+function skipVideo(direction){if(!currentPlaylistId||!ytPlayer)return;if(direction<0)ytPlayer.previousVideo();else ytPlayer.nextVideo();}
+function clearVideo(){if(ytPlayer&&ytPlayer.destroy)ytPlayer.destroy();ytPlayer=null;currentPlaylistId='';$('player').innerHTML='';$('player').classList.add('hidden');$('videoUrl').value='';$('prevVideo').disabled=true;$('nextVideo').disabled=true;$('playerStatus').textContent='Load a YouTube video. Previous/Next are available when you load a YouTube playlist URL.';updateMediaPlaybackState('none');if('mediaSession'in navigator){try{navigator.mediaSession.metadata=null}catch(e){}}}
 $('vehicleForm').addEventListener('submit',e=>{e.preventDefault();const v={name:$('vName').value,variant:$('vVariant').value,reg:$('vReg').value,odo:$('vOdo').value};put('vehicle',v);render();alert('Vehicle profile saved.')});
 $('serviceForm').addEventListener('submit',e=>{e.preventDefault();let a=get('services',[]);a.unshift({date:$('sDate').value,odo:$('sOdo').value,work:$('sWork').value,cost:$('sCost').value});put('services',a);e.target.reset();render()});
 $('fuelForm').addEventListener('submit',e=>{e.preventDefault();let a=get('fuel',[]);a.unshift({date:$('fDate').value,odo:$('fOdo').value,litres:$('fLitres').value,cost:$('fCost').value});put('fuel',a);e.target.reset();render()});
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){const v=get('vehicle',{name:'Škoda Kushaq Monte Carlo',variant:'1.0 TSI · Manual'});$('heroCar').textContent=v.name;$('heroDetails').textContent=v.variant;$('vName').value=v.name;$('vVariant').value=v.variant;$('vReg').value=v.reg||'';$('vOdo').value=v.odo||'';$('odoValue').textContent=v.odo?v.odo+' km':'— km';const s=get('services',[]),f=get('fuel',[]);$('lastService').textContent=s.length?s[0].date:'Not added';$('serviceList').innerHTML=s.length?s.map(x=>`<div class="listitem"><b>${safe(x.work)}</b><div class="muted small">${safe(x.date)} · ${safe(x.odo)} km ${x.cost?'· ₹'+safe(x.cost):''}</div></div>`).join(''):'No service records yet.';$('fuelList').innerHTML=f.length?f.map(x=>`<div class="listitem"><b>${safe(x.litres)} L · ₹${safe(x.cost)}</b><div class="muted small">${safe(x.date)} · ${safe(x.odo)} km</div></div>`).join(''):'No fuel entries yet.'}
 render();
-if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 </script>
 </body></html>
